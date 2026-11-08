@@ -4,7 +4,7 @@ Intelligent Multi-Timeframe Market Analysis System.
 
 ## Current scope
 
-This branch implements **Gate 1 — Data Model & Configuration Foundation** only. It does not implement a Replay Engine, live data integration, or strategy execution.
+The `engineering/gate-1-foundation` branch implements **Gate 1 — Data Model & Configuration Foundation**. The current `engineering/gate-2-replay` branch adds the tested deterministic Replay foundation only; it does not implement live data integration or strategy execution.
 
 Implemented foundations:
 
@@ -17,6 +17,8 @@ Implemented foundations:
 - Structured Minimal Debug Trace.
 - Explicit schema compatibility/migration entrypoint.
 - Golden fixture tests for validation, hashing, identity, idempotency, temporal integrity, traceability, and invalid OHLC.
+- Candle-by-candle deterministic replay with explicit ordering, duplicate, and missing-data policies.
+- Replay step, pause, resume, reset, filtering, and no-future-candle tests.
 
 Run tests:
 
@@ -24,4 +26,4 @@ Run tests:
 python3 -m pytest -q
 ```
 
-Gate 2 and strategy work require explicit approval after review of the Gate 1 acceptance report.
+Strategy work and Gate 3 require explicit approval after review of the Gate 2 acceptance report.
