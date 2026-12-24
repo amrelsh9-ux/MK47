@@ -8,6 +8,12 @@ const TYPE_LABELS = {
   hidden_bearish: "Hidden Bearish",
 };
 
+const MODE_LABELS = {
+  paper: "تداول ورقي",
+  demo: "تنفيذ تجريبي على Deriv",
+  live: "تداول حقيقي",
+};
+
 const STATUS_LABELS = {
   executed: "منفذة",
   rejected: "مرفوضة",
@@ -155,7 +161,7 @@ function renderAssets(assets) {
       <td><b>${esc(a.symbol)}</b></td>
       <td class="muted">${esc(a.name)}</td>
       <td class="num">${num(a.price, 5)}</td>
-      <td class="num">${a.spread_pips === null ? "—" : num(a.spread_pips, 2)}</td>
+      <td class="num">${a.spread_bps === null ? "—" : num(a.spread_bps, 1)}</td>
       <td>${a.quarantined
         ? '<span class="tag rejected">محيد</span>'
         : a.eligible ? '<span class="tag executed">نشط</span>' : '<span class="tag muted">غير مؤهل</span>'}</td>
@@ -206,6 +212,18 @@ function renderSettings(capital) {
   }
 }
 
+function renderExecution(execution) {
+  const hint = $("exec-hint");
+  if (!execution) {
+    hint.textContent = "—";
+    return;
+  }
+  const mode = MODE_LABELS[execution.mode] || execution.mode;
+  hint.textContent = execution.ready
+    ? `التنفيذ: ${mode} · حساب ${execution.account}`
+    : `التنفيذ: ورقي (${mode}) — بيانات Deriv غير مكتملة`;
+}
+
 function render(data) {
   renderHeader(data.system);
   renderCapital(data.capital);
@@ -215,8 +233,9 @@ function render(data) {
   renderAssets(data.assets);
   renderHistory(data.trades);
   renderSettings(data.capital);
+  renderExecution(data.execution);
   $("footer-note").textContent =
-    `MK47 · ${data.system.mode === "live" ? "تداول حقيقي" : "تداول ورقي"} · آخر تحديث ${clock(data.server_time)}`;
+    `MK47 · ${MODE_LABELS[data.system.mode] || "تداول ورقي"} · آخر تحديث ${clock(data.server_time)}`;
 }
 
 async function refresh() {
@@ -257,6 +276,31 @@ $("settings-form").addEventListener("submit", async (event) => {
     note.style.color = "var(--bad)";
   }
   refresh();
+});
+
+$("exec-test-btn").addEventListener("click", async () => {
+  const btn = $("exec-test-btn");
+  const note = $("exec-note");
+  btn.disabled = true;
+  note.style.color = "";
+  note.textContent = "جارٍ إرسال أمر تجريبي…";
+  try {
+    const response = await fetch("/api/execution/test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ symbol: "R_100", direction: "bullish", stake: 2 }),
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.detail || `HTTP ${response.status}`);
+    const contract = payload.transaction?.contract_id || "—";
+    note.textContent = `تم قبول الأمر · عقد ${contract}`;
+  } catch (error) {
+    note.style.color = "var(--bad)";
+    note.textContent = `فشل التنفيذ: ${error.message}`;
+  } finally {
+    btn.disabled = false;
+    refresh();
+  }
 });
 
 refresh();

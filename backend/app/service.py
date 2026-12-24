@@ -6,11 +6,11 @@ import logging
 import time
 from typing import Any
 
-from .broker import ExecutionError, OpenRequest, PaperBroker, make_broker
+from .broker import DerivRestBroker, ExecutionError, OpenRequest, PaperBroker, make_broker
 from .config import Settings
 from .db import Database
 from .engine import divergence as div_engine
-from .engine.models import BULLISH, Candle, Divergence, Position, Signal
+from .engine.models import BEARISH, BULLISH, Candle, Divergence, Position, Signal
 from .engine.mtf import best_confirmation
 from .engine.pivots import find_pivots
 from .engine.positions import advance, build_position, describe
@@ -42,16 +42,14 @@ class TradingService:
         self._load_overrides()
         self.started_at = time.time()
         self.broker = PaperBroker(self.settings.fixed_balance)
-        stats = self.db.trade_stats()
-        if isinstance(self.broker, PaperBroker):
-            self.broker.realized = float(stats["pnl"])
         self._restore_positions()
         self.feed = await self._make_feed()
         self.feed.on_candle = self._on_candle
         self.feed.on_quote = self._on_quote
         await self.feed.start()
+        self.broker = self._make_broker()
         self._tasks.append(asyncio.create_task(self._housekeeping()))
-        log.info("service started on %s feed", self.feed.source)
+        log.info("service started on %s feed with %s broker", self.feed.source, self.broker.name)
 
     async def stop(self) -> None:
         self._stop.set()
@@ -75,6 +73,49 @@ class TradingService:
                 log.warning("falling back to synthetic feed: %s", exc)
         from .data.synthetic import SyntheticFeed
         return SyntheticFeed(self.settings)
+
+    def _make_broker(self):
+        broker = make_broker(self.settings, getattr(self.feed, "client", None))
+        if isinstance(broker, PaperBroker):
+            # Realised P/L of the paper book is fully derivable from the log.
+            broker.realized = float(self.db.trade_stats()["pnl"])
+            if self.settings.trading_mode in ("demo", "live"):
+                log.warning("execution requested but credentials are incomplete; "
+                            "falling back to the paper broker")
+        else:
+            log.info("execution broker %s on account %s",
+                     broker.name, self.settings.account_id)
+        return broker
+
+    async def test_execution(self, symbol: str, direction: str, stake: float) -> dict:
+        """Buy one small contract on the configured Deriv account.
+
+        This is the deliberate end-to-end execution check: it proves the app
+        id, token and account id authenticate and that a contract is accepted.
+        """
+        if not isinstance(self.broker, DerivRestBroker):
+            raise ExecutionError(
+                "تنفيذ Deriv غير مهيأ: أضف DERIV_APP_ID و DERIV_API_TOKEN و DERIV_ACCOUNT_ID"
+            )
+        if direction not in (BULLISH, BEARISH):
+            raise ExecutionError(f"unknown direction: {direction}")
+        quote = self.feed.quote(symbol) if self.feed is not None else None
+        if quote is None:
+            raise ExecutionError(f"no live quote for {symbol}")
+        stake = round(max(1.0, float(stake)), 2)
+        result = await self.broker.buy(
+            symbol, direction, stake, quote,
+            stop_loss=round(stake * 0.5, 2), take_profit=stake,
+        )
+        return {
+            "mode": self.settings.trading_mode,
+            "account": self.settings.account_id,
+            "symbol": symbol,
+            "contract_type": result["contract_type"],
+            "multiplier": result["multiplier"],
+            "request": result["request"],
+            "transaction": result["transaction"],
+        }
 
     def _load_overrides(self) -> None:
         try:
@@ -265,15 +306,17 @@ class TradingService:
             return f"asset quarantined: {entry['reason']}"
         if quote is None:
             return "no live quote"
-        pip = float(asset.get("pip_size") or 0.01)
-        if pip > 0:
-            spread_pips = quote.spread / pip
-            if spread_pips > self.settings.max_spread_pips:
+        # Deriv quotes absolute spreads whose pip size varies per asset, so the
+        # gate compares the spread with the price instead of a pip count.
+        price = quote.mid
+        if price > 0:
+            spread_bps = quote.spread / price * 10_000
+            if spread_bps > self.settings.max_spread_bps:
                 self.quarantine[symbol] = {
                     "until": time.time() + self.settings.quarantine_seconds,
-                    "reason": f"spread {spread_pips:.1f} pips",
+                    "reason": f"spread {spread_bps:.1f} bps",
                 }
-                return f"spread too wide ({spread_pips:.1f} pips)"
+                return f"spread too wide ({spread_bps:.1f} bps)"
         return ""
 
     # -- position management ----------------------------------------------
@@ -393,8 +436,8 @@ class TradingService:
                     "market": asset.get("market", ""),
                     "pip_size": asset.get("pip_size"),
                     "price": round(quote.mid, 5) if quote else None,
-                    "spread_pips": round(quote.spread / asset["pip_size"], 2)
-                    if quote and asset.get("pip_size") else None,
+                    "spread_bps": round(quote.spread / quote.mid * 10_000, 1)
+                    if quote and quote.mid else None,
                     "quarantined": bool(entry and entry["until"] > now),
                     "eligible": bool(asset.get("eligible", True)),
                 })
@@ -415,6 +458,12 @@ class TradingService:
                 "assets_quarantined": sum(1 for a in assets if a["quarantined"]),
                 "assets_ineligible": sum(1 for a in assets if not a["eligible"]),
                 "last_error": self.last_error,
+            },
+            "execution": {
+                "mode": self.settings.trading_mode,
+                "broker": getattr(self.broker, "name", "paper"),
+                "account": self.settings.account_id,
+                "ready": isinstance(self.broker, DerivRestBroker),
             },
             "capital": {
                 "fixed_balance": self.settings.fixed_balance,

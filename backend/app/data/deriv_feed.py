@@ -95,20 +95,21 @@ class DerivFeed:
 
     # -- discovery --------------------------------------------------------
     async def _load_assets(self) -> None:
-        response = await self.client.request({
-            "active_symbols": "brief",
-            "product_type": "basic",
-        })
+        response = await self.client.request({"active_symbols": "brief"})
         for item in response.get("active_symbols", []):
-            if not int(item.get("exchange_is_open", 1)):
+            if not int(item.get("exchange_is_open", 1)) or int(item.get("is_trading_suspended", 0)):
                 continue
-            symbol = item["symbol"]
+            # The current API lists the tradable id as `underlying_symbol`
+            # (older payloads used `symbol`); ticks/history accept either.
+            symbol = item.get("symbol") or item.get("underlying_symbol")
+            if not symbol:
+                continue
             self.assets[symbol] = {
                 "symbol": symbol,
-                "display_name": item.get("display_name", symbol),
+                "display_name": item.get("display_name") or item.get("underlying_symbol_name", symbol),
                 "market": item.get("market", ""),
                 "submarket": item.get("submarket", ""),
-                "pip_size": float(item.get("pip", 0.01) or 0.01),
+                "pip_size": float(item.get("pip_size") or item.get("pip") or 0.01),
                 "value_per_point": 1.0,
                 "min_lot": 0.01,
                 "max_lot": 100.0,

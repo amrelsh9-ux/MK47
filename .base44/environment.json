@@ -4,13 +4,18 @@
   "startCommand": "docker compose -f docker-compose.base44.yml up -d",
   "secrets": [
     {
-      "name": "DERIV_API_TOKEN",
-      "description": "Deriv API token (Profile > API token) for live trading. Optional: without it the engine runs in paper mode.",
+      "name": "DERIV_APP_ID",
+      "description": "Registered Deriv application id (developers.deriv.com) used for the demo/real contract purchase. Required only for execution; the public 1089 id is rejected by that API.",
       "requiredAtBoot": false
     },
     {
-      "name": "DERIV_APP_ID",
-      "description": "Deriv application id used for the WebSocket connection. Defaults to the public 1089.",
+      "name": "DERIV_API_TOKEN",
+      "description": "Deriv Personal Access Token with the 'trade' scope, owning the demo account. Required only for execution; without it the engine stays on the paper broker.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "DERIV_ACCOUNT_ID",
+      "description": "Deriv demo account id (e.g. VRTC... or DOT9...) that contracts are bought for. Required only for execution.",
       "requiredAtBoot": false
     }
   ]

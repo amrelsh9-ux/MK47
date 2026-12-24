@@ -63,9 +63,16 @@ class DerivClient:
         self.connected = True
         self._reader = asyncio.create_task(self._read_loop())
         if self.token:
-            response = await self.request({"authorize": self.token})
-            self.authorized = True
-            self.account = response.get("authorize", {})
+            # The public market-data channel does not accept `authorize`;
+            # execution goes through the REST purchase endpoint instead, so a
+            # rejected authorization must not take the market feed down.
+            try:
+                response = await self.request({"authorize": self.token})
+                self.authorized = True
+                self.account = response.get("authorize", {})
+            except DerivError as exc:
+                self.authorized = False
+                log.warning("deriv authorize rejected: %s", exc)
 
     async def close(self) -> None:
         self.connected = False

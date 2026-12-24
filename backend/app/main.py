@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from .broker import ExecutionError
 from .config import SETTINGS
 from .db import Database
 from .service import TradingService
@@ -44,6 +45,12 @@ class SettingsUpdate(BaseModel):
     risk_percent: float | None = None
 
 
+class ExecutionTest(BaseModel):
+    symbol: str = "R_100"
+    direction: str = "bullish"
+    stake: float = 2.0
+
+
 @app.get("/api/health")
 async def health() -> dict:
     return {"status": "ok", "source": getattr(service.feed, "source", None)}
@@ -70,6 +77,14 @@ async def update_settings(body: SettingsUpdate) -> dict:
     return {"fixed_balance": service.settings.fixed_balance,
             "risk_percent": service.settings.risk_percent,
             "risk_limit": service.settings.risk_limit}
+
+
+@app.post("/api/execution/test")
+async def execution_test(body: ExecutionTest) -> dict:
+    try:
+        return await service.test_execution(body.symbol, body.direction, body.stake)
+    except ExecutionError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.post("/api/trades/{trade_id}/close")

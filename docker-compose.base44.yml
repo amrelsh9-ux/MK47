@@ -8,6 +8,9 @@ services:
       - ${BASE44_PROJECT_ROOT}:/app
       - mk47_data:/data
       - mk47_pip:/pip-cache
+    env_file:
+      # Platform-managed secrets (DERIV_APP_ID / DERIV_API_TOKEN / DERIV_ACCOUNT_ID).
+      - /run/base44/app.env
     environment:
       - PYTHONUNBUFFERED=1
       - PYTHONPATH=/app/backend
@@ -15,6 +18,10 @@ services:
       - PIP_CACHE_DIR=/pip-cache
       - PIP_DISABLE_PIP_VERSION_CHECK=1
       - BASE44_PREVIEW_MODE
+      # Real Deriv market data; set DATA_SOURCE=auto to allow the synthetic fallback.
+      - DATA_SOURCE=${DATA_SOURCE:-deriv}
+      # demo = execute on the Deriv demo account once credentials are present.
+      - TRADING_MODE=${TRADING_MODE:-demo}
     command:
       - sh
       - -ec

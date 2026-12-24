@@ -147,6 +147,7 @@ h1, h2, p { margin: 0; }
 }
 .settings-form input:focus { outline: none; border-color: var(--accent); }
 .save-note { font-size: 12px; color: var(--good); align-self: center; }
+.exec-row { align-items: center; border-top: 1px solid var(--line); padding-top: 10px; }
 
 .table-wrap { overflow-x: auto; }
 .table-wrap.scroll { max-height: 330px; overflow-y: auto; }
