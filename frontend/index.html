@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MK47 — محرك تداول Deriv</title>
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="mark">MK47</span>
+    <div class="brand-text">
+      <h1>محرك التداول الآلي</h1>
+      <p>RSI6 · دايفرجنس متعدد الفريمات · جميع أصول Deriv</p>
+    </div>
+  </div>
+  <div class="controls">
+    <span class="chip" id="source-chip"><i class="dot"></i><span>…</span></span>
+    <span class="chip" id="conn-chip"><i class="dot"></i><span>…</span></span>
+    <button id="engine-btn" class="btn primary" type="button">…</button>
+  </div>
+</header>
+
+<section class="capital-grid" id="capital-grid"></section>
+
+<section class="strip" id="status-strip"></section>
+
+<section class="panel settings-panel">
+  <div class="panel-head">
+    <h2>إعدادات رأس المال</h2>
+    <span class="hint">حد المخاطرة = رأس المال الثابت × النسبة — لا يُحسب من Equity</span>
+  </div>
+  <form class="settings-form" id="settings-form">
+    <label>
+      <span>رأس المال الثابت ($)</span>
+      <input id="balance-input" type="number" min="1" step="1" />
+    </label>
+    <label>
+      <span>نسبة المخاطرة (%)</span>
+      <input id="risk-input" type="number" min="0.1" max="100" step="0.1" />
+    </label>
+    <button class="btn" type="submit">حفظ</button>
+    <span class="save-note" id="save-note"></span>
+  </form>
+</section>
+
+<main class="panels">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>الصفقات المفتوحة</h2>
+      <span class="hint" id="positions-hint">—</span>
+    </div>
+    <div class="table-wrap">
+      <table id="positions-table">
+        <thead>
+          <tr>
+            <th>الأصل</th><th>الاتجاه</th><th>الدخول</th><th>اللوت</th>
+            <th>المخاطرة</th><th>SL</th><th>TP</th><th>السعر</th>
+            <th>PnL</th><th>R</th><th>التأمين</th><th>الفريم</th><th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>الإشارات</h2>
+      <span class="hint">آخر 40 إشارة مع سبب القبول أو الرفض</span>
+    </div>
+    <div class="table-wrap">
+      <table id="signals-table">
+        <thead>
+          <tr>
+            <th>الوقت</th><th>الأصل</th><th>الاتجاه</th><th>النوع</th>
+            <th>RSI الآن</th><th>RSI المرجعي</th><th>الفريم المتوافق</th>
+            <th>الهدف</th><th>الحالة</th><th>السبب</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>الأصول</h2>
+      <span class="hint" id="assets-hint">—</span>
+    </div>
+    <div class="table-wrap scroll">
+      <table id="assets-table">
+        <thead>
+          <tr><th>الأصل</th><th>الاسم</th><th>السعر</th><th>السبريد (Pips)</th><th>الحالة</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>سجل الصفقات المغلقة</h2>
+      <span class="hint" id="history-hint">—</span>
+    </div>
+    <div class="table-wrap scroll">
+      <table id="history-table">
+        <thead>
+          <tr><th>الأصل</th><th>الاتجاه</th><th>الدخول</th><th>الخروج</th><th>PnL</th><th>النتيجة</th><th>الفريم</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <span id="footer-note">MK47 — محرك دايفرجنس RSI6 متعدد الأصول</span>
+  <span id="error-note" class="error-note"></span>
+</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>

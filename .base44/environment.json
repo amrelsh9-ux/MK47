@@ -1,0 +1,17 @@
+{
+  "previewPort": 3000,
+  "healthPath": "/api/health",
+  "startCommand": "docker compose -f docker-compose.base44.yml up -d",
+  "secrets": [
+    {
+      "name": "DERIV_API_TOKEN",
+      "description": "Deriv API token (Profile > API token) for live trading. Optional: without it the engine runs in paper mode.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "DERIV_APP_ID",
+      "description": "Deriv application id used for the WebSocket connection. Defaults to the public 1089.",
+      "requiredAtBoot": false
+    }
+  ]
+}
