@@ -1,0 +1,22 @@
+{
+  "previewPort": 3000,
+  "healthPath": "/api/health",
+  "startCommand": "docker compose -f docker-compose.base44.yml up -d",
+  "secrets": [
+    {
+      "name": "DERIV_APP_ID",
+      "description": "Registered Deriv application id (developers.deriv.com) used for the demo/real contract purchase. Required only for execution; the public 1089 id is rejected by that API.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "DERIV_API_TOKEN",
+      "description": "Deriv Personal Access Token with the 'trade' scope, owning the demo account. Required only for execution; without it the engine stays on the paper broker.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "DERIV_ACCOUNT_ID",
+      "description": "Deriv demo account id (e.g. VRTC... or DOT9...) that contracts are bought for. Required only for execution.",
+      "requiredAtBoot": false
+    }
+  ]
+}
